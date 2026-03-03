@@ -728,3 +728,15 @@
 - [x] Test email template rendering
 - [x] Test SMTP/SendGrid delivery
 - [x] Test end-to-end notification workflow
+
+
+## BUG FIX: Local Authentication Setup
+
+### OAuth Configuration for Local Development
+- [ ] Create local authentication bypass for development mode
+- [ ] Set up proper environment variables for localhost
+- [ ] Implement test credentials system (Sridhar/Admin)
+- [ ] Update login page for local development
+- [ ] Create .env.local template with instructions
+- [ ] Test authentication flow locally
+- [ ] Document OAuth setup for production deployment
