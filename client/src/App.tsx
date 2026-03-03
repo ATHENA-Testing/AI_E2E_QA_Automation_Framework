@@ -16,6 +16,7 @@ import ReportModule from "./pages/modules/ReportModule";
 import GitModule from "./pages/modules/GitModule";
 import PRReviewModule from "./pages/modules/PRReviewModule";
 import CICDModule from "./pages/modules/CICDModule";
+import EmailNotificationModule from "./pages/modules/EmailNotificationModule";
 import NotFound from "./pages/NotFound";
 
 // Stub modules
@@ -46,6 +47,7 @@ function Sidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) 
     { path: "/git", name: "Git", icon: "🌳" },
     { path: "/prreview", name: "PR Review", icon: "👀" },
     { path: "/cicd", name: "CI/CD", icon: "⚙️" },
+    { path: "/notifications", name: "Notifications", icon: "📧" },
   ];
 
   return (
@@ -156,12 +158,18 @@ function Router({ isAuthenticated, onLogout }: { isAuthenticated: boolean; onLog
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   if (!isAuthenticated) {
-    return <Route path="*" component={() => <Login onLoginSuccess={() => window.location.href = "/dashboard"} />} />;
+    return (
+      <Switch>
+        <Route path="/" component={() => <Login onLoginSuccess={() => window.location.href = "/dashboard"} />} />
+        <Route path="*" component={() => <Login onLoginSuccess={() => window.location.href = "/dashboard"} />} />
+      </Switch>
+    );
   }
 
   return (
     <MainLayout sidebarOpen={sidebarOpen} onSidebarToggle={() => setSidebarOpen(!sidebarOpen)}>
       <Switch>
+        <Route path="/" component={Dashboard} />
         <Route path="/dashboard" component={Dashboard} />
         <Route path="/embedding" component={EmbeddingModule} />
         <Route path="/query" component={QueryModule} />
@@ -173,6 +181,7 @@ function Router({ isAuthenticated, onLogout }: { isAuthenticated: boolean; onLog
         <Route path="/git" component={GitModule} />
         <Route path="/prreview" component={PRReviewModule} />
         <Route path="/cicd" component={CICDModule} />
+        <Route path="/notifications" component={EmailNotificationModule} />
         <Route path="/404" component={NotFound} />
         <Route component={NotFound} />
       </Switch>

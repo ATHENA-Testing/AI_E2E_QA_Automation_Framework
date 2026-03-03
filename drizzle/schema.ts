@@ -255,3 +255,73 @@ export const traceabilityMatrix = mysqlTable("traceabilityMatrix", {
 
 export type TraceabilityMatrix = typeof traceabilityMatrix.$inferSelect;
 export type InsertTraceabilityMatrix = typeof traceabilityMatrix.$inferInsert;
+
+// ============================================================================
+// Email Notification System Tables
+// ============================================================================
+export const stakeholders = mysqlTable("stakeholders", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  name: varchar("name", { length: 255 }).notNull(),
+  email: varchar("email", { length: 320 }).notNull(),
+  role: varchar("role", { length: 64 }).default("stakeholder").notNull(),
+  notificationFrequency: mysqlEnum("notificationFrequency", ["immediate", "daily", "weekly", "never"]).default("immediate").notNull(),
+  preferredFormats: varchar("preferredFormats", { length: 255 }).default("html,pdf").notNull(),
+  isActive: int("isActive").default(1).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Stakeholder = typeof stakeholders.$inferSelect;
+export type InsertStakeholder = typeof stakeholders.$inferInsert;
+
+export const emailTemplates = mysqlTable("emailTemplates", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  name: varchar("name", { length: 255 }).notNull(),
+  subject: varchar("subject", { length: 255 }).notNull(),
+  body: text("body").notNull(),
+  templateType: mysqlEnum("templateType", ["test_completion", "test_failure", "report_distribution", "custom"]).default("custom").notNull(),
+  variables: text("variables"),
+  isDefault: int("isDefault").default(0).notNull(),
+  isActive: int("isActive").default(1).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type EmailTemplate = typeof emailTemplates.$inferSelect;
+export type InsertEmailTemplate = typeof emailTemplates.$inferInsert;
+
+export const notificationLogs = mysqlTable("notificationLogs", {
+  id: int("id").autoincrement().primaryKey(),
+  executionId: int("executionId"),
+  recipientEmail: varchar("recipientEmail", { length: 320 }).notNull(),
+  subject: varchar("subject", { length: 255 }).notNull(),
+  status: mysqlEnum("status", ["pending", "sent", "failed", "bounced"]).default("pending").notNull(),
+  reportFormat: varchar("reportFormat", { length: 50 }).default("html").notNull(),
+  errorMessage: text("errorMessage"),
+  retryCount: int("retryCount").default(0).notNull(),
+  sentAt: timestamp("sentAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type NotificationLog = typeof notificationLogs.$inferSelect;
+export type InsertNotificationLog = typeof notificationLogs.$inferInsert;
+
+export const notificationSettings = mysqlTable("notificationSettings", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  eventType: mysqlEnum("eventType", ["test_completion", "test_failure", "test_success", "report_ready", "execution_error"]).notNull(),
+  isEnabled: int("isEnabled").default(1).notNull(),
+  templateId: int("templateId"),
+  recipientStakeholderIds: text("recipientStakeholderIds"),
+  sendImmediately: int("sendImmediately").default(1).notNull(),
+  scheduleTime: varchar("scheduleTime", { length: 50 }),
+  includeReportFormats: varchar("includeReportFormats", { length: 255 }).default("html,pdf").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type NotificationSetting = typeof notificationSettings.$inferSelect;
+export type InsertNotificationSetting = typeof notificationSettings.$inferInsert;
