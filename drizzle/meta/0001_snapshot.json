@@ -1,8 +1,8 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "c4977b8b-e4ab-438b-b628-a5fddb58f878",
-  "prevId": "53fd08e7-e8a0-46e3-a066-ffb65d6e9e97",
+  "id": "62d091c2-48b0-4a6f-89eb-68150fa553e6",
+  "prevId": "1490057b-1b86-4ebb-94e4-03e58db150b2",
   "tables": {
     "cicdConfigs": {
       "name": "cicdConfigs",
@@ -23,30 +23,44 @@
         },
         "platform": {
           "name": "platform",
-          "type": "varchar(64)",
+          "type": "enum('github','jenkins','gitlab')",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
-        "configName": {
-          "name": "configName",
+        "platformUrl": {
+          "name": "platformUrl",
           "type": "varchar(255)",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false
         },
-        "configContent": {
-          "name": "configContent",
+        "apiToken": {
+          "name": "apiToken",
           "type": "text",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "workflowId": {
+          "name": "workflowId",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "workflowName": {
+          "name": "workflowName",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false,
           "autoincrement": false
         },
         "isActive": {
           "name": "isActive",
           "type": "int",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false,
           "default": 1
         },
@@ -76,21 +90,7 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {
-        "cicdConfigs_userId_users_id_fk": {
-          "name": "cicdConfigs_userId_users_id_fk",
-          "tableFrom": "cicdConfigs",
-          "tableTo": "users",
-          "columnsFrom": [
-            "userId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {
         "cicdConfigs_id": {
           "name": "cicdConfigs_id",
@@ -149,16 +149,31 @@
         },
         "documentType": {
           "name": "documentType",
-          "type": "varchar(64)",
+          "type": "enum('requirement','user_story','epic','custom')",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
         "source": {
           "name": "source",
-          "type": "varchar(64)",
+          "type": "enum('jira','upload','manual','google_drive')",
           "primaryKey": false,
           "notNull": true,
+          "autoincrement": false
+        },
+        "chunkCount": {
+          "name": "chunkCount",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": 1
+        },
+        "metadata": {
+          "name": "metadata",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
           "autoincrement": false
         },
         "createdAt": {
@@ -180,21 +195,7 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {
-        "embeddings_userId_users_id_fk": {
-          "name": "embeddings_userId_users_id_fk",
-          "tableFrom": "embeddings",
-          "tableTo": "users",
-          "columnsFrom": [
-            "userId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {
         "embeddings_id": {
           "name": "embeddings_id",
@@ -206,8 +207,8 @@
       "uniqueConstraints": {},
       "checkConstraint": {}
     },
-    "executionRecords": {
-      "name": "executionRecords",
+    "executions": {
+      "name": "executions",
       "columns": {
         "id": {
           "name": "id",
@@ -227,49 +228,50 @@
           "name": "testScriptId",
           "type": "int",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false
         },
-        "executionStatus": {
-          "name": "executionStatus",
-          "type": "varchar(32)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "totalTests": {
-          "name": "totalTests",
+        "testCaseId": {
+          "name": "testCaseId",
           "type": "int",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false
         },
-        "passedTests": {
-          "name": "passedTests",
-          "type": "int",
+        "executionTool": {
+          "name": "executionTool",
+          "type": "enum('browser_use','playwright','webdriver','appium','xcode')",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
-        "failedTests": {
-          "name": "failedTests",
-          "type": "int",
+        "status": {
+          "name": "status",
+          "type": "enum('pending','running','passed','failed','skipped')",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
+          "autoincrement": false,
+          "default": "'pending'"
+        },
+        "startTime": {
+          "name": "startTime",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false,
           "autoincrement": false
         },
-        "skippedTests": {
-          "name": "skippedTests",
-          "type": "int",
+        "endTime": {
+          "name": "endTime",
+          "type": "timestamp",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false
         },
-        "executionTime": {
-          "name": "executionTime",
+        "duration": {
+          "name": "duration",
           "type": "int",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false
         },
         "logs": {
@@ -286,8 +288,15 @@
           "notNull": false,
           "autoincrement": false
         },
-        "errorDetails": {
-          "name": "errorDetails",
+        "failureReason": {
+          "name": "failureReason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "metadata": {
+          "name": "metadata",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -312,37 +321,10 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {
-        "executionRecords_userId_users_id_fk": {
-          "name": "executionRecords_userId_users_id_fk",
-          "tableFrom": "executionRecords",
-          "tableTo": "users",
-          "columnsFrom": [
-            "userId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "executionRecords_testScriptId_testScripts_id_fk": {
-          "name": "executionRecords_testScriptId_testScripts_id_fk",
-          "tableFrom": "executionRecords",
-          "tableTo": "testScripts",
-          "columnsFrom": [
-            "testScriptId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {
-        "executionRecords_id": {
-          "name": "executionRecords_id",
+        "executions_id": {
+          "name": "executions_id",
           "columns": [
             "id"
           ]
@@ -351,109 +333,8 @@
       "uniqueConstraints": {},
       "checkConstraint": {}
     },
-    "executionReports": {
-      "name": "executionReports",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "int",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": true
-        },
-        "userId": {
-          "name": "userId",
-          "type": "int",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "executionRecordId": {
-          "name": "executionRecordId",
-          "type": "int",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "reportFormat": {
-          "name": "reportFormat",
-          "type": "varchar(32)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "reportUrl": {
-          "name": "reportUrl",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "reportContent": {
-          "name": "reportContent",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "aiRecommendations": {
-          "name": "aiRecommendations",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "createdAt": {
-          "name": "createdAt",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(now())"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "executionReports_userId_users_id_fk": {
-          "name": "executionReports_userId_users_id_fk",
-          "tableFrom": "executionReports",
-          "tableTo": "users",
-          "columnsFrom": [
-            "userId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "executionReports_executionRecordId_executionRecords_id_fk": {
-          "name": "executionReports_executionRecordId_executionRecords_id_fk",
-          "tableFrom": "executionReports",
-          "tableTo": "executionRecords",
-          "columnsFrom": [
-            "executionRecordId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "executionReports_id": {
-          "name": "executionReports_id",
-          "columns": [
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraint": {}
-    },
-    "gitConfigs": {
-      "name": "gitConfigs",
+    "gitRepositories": {
+      "name": "gitRepositories",
       "columns": {
         "id": {
           "name": "id",
@@ -476,31 +357,38 @@
           "notNull": true,
           "autoincrement": false
         },
-        "branch": {
-          "name": "branch",
+        "repositoryName": {
+          "name": "repositoryName",
           "type": "varchar(255)",
           "primaryKey": false,
           "notNull": true,
+          "autoincrement": false
+        },
+        "branch": {
+          "name": "branch",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": false,
           "autoincrement": false,
           "default": "'main'"
         },
-        "accessToken": {
-          "name": "accessToken",
+        "gitToken": {
+          "name": "gitToken",
           "type": "text",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false
         },
         "isActive": {
           "name": "isActive",
           "type": "int",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false,
           "default": 1
         },
-        "lastSyncedAt": {
-          "name": "lastSyncedAt",
+        "lastPushedAt": {
+          "name": "lastPushedAt",
           "type": "timestamp",
           "primaryKey": false,
           "notNull": false,
@@ -525,24 +413,10 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {
-        "gitConfigs_userId_users_id_fk": {
-          "name": "gitConfigs_userId_users_id_fk",
-          "tableFrom": "gitConfigs",
-          "tableTo": "users",
-          "columnsFrom": [
-            "userId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {
-        "gitConfigs_id": {
-          "name": "gitConfigs_id",
+        "gitRepositories_id": {
+          "name": "gitRepositories_id",
           "columns": [
             "id"
           ]
@@ -591,7 +465,7 @@
         },
         "projectKey": {
           "name": "projectKey",
-          "type": "varchar(64)",
+          "type": "varchar(100)",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -600,7 +474,7 @@
           "name": "isActive",
           "type": "int",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false,
           "default": 1
         },
@@ -630,21 +504,7 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {
-        "jiraConfigs_userId_users_id_fk": {
-          "name": "jiraConfigs_userId_users_id_fk",
-          "tableFrom": "jiraConfigs",
-          "tableTo": "users",
-          "columnsFrom": [
-            "userId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {
         "jiraConfigs_id": {
           "name": "jiraConfigs_id",
@@ -673,92 +533,150 @@
           "notNull": true,
           "autoincrement": false
         },
-        "gitConfigId": {
-          "name": "gitConfigId",
+        "gitRepositoryId": {
+          "name": "gitRepositoryId",
           "type": "int",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false
         },
         "prNumber": {
           "name": "prNumber",
           "type": "int",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false
         },
         "prTitle": {
           "name": "prTitle",
           "type": "varchar(255)",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false
         },
-        "reviewStatus": {
-          "name": "reviewStatus",
-          "type": "varchar(32)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "codeQualityScore": {
-          "name": "codeQualityScore",
-          "type": "int",
+        "sourceBranch": {
+          "name": "sourceBranch",
+          "type": "varchar(100)",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
-        "securityScore": {
-          "name": "securityScore",
-          "type": "int",
+        "targetBranch": {
+          "name": "targetBranch",
+          "type": "varchar(100)",
           "primaryKey": false,
           "notNull": false,
-          "autoincrement": false
+          "autoincrement": false,
+          "default": "'main'"
         },
-        "performanceScore": {
-          "name": "performanceScore",
-          "type": "int",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "testingScore": {
-          "name": "testingScore",
-          "type": "int",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "documentationScore": {
-          "name": "documentationScore",
-          "type": "int",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "overallScore": {
-          "name": "overallScore",
-          "type": "int",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "issues": {
-          "name": "issues",
+        "diffContent": {
+          "name": "diffContent",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
-        "recommendations": {
-          "name": "recommendations",
+        "reviewComments": {
+          "name": "reviewComments",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
-        "reviewContent": {
-          "name": "reviewContent",
+        "status": {
+          "name": "status",
+          "type": "enum('pending','approved','changes_requested','commented')",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": "'pending'"
+        },
+        "createdAt": {
+          "name": "createdAt",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(now())"
+        },
+        "updatedAt": {
+          "name": "updatedAt",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "onUpdate": true,
+          "default": "(now())"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "prReviews_id": {
+          "name": "prReviews_id",
+          "columns": [
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraint": {}
+    },
+    "reports": {
+      "name": "reports",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "userId": {
+          "name": "userId",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "title": {
+          "name": "title",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "reportType": {
+          "name": "reportType",
+          "type": "enum('allure','extent','custom')",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": "'allure'"
+        },
+        "executionIds": {
+          "name": "executionIds",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "htmlContent": {
+          "name": "htmlContent",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "reportUrl": {
+          "name": "reportUrl",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "summary": {
+          "name": "summary",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -783,37 +701,95 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {
-        "prReviews_userId_users_id_fk": {
-          "name": "prReviews_userId_users_id_fk",
-          "tableFrom": "prReviews",
-          "tableTo": "users",
-          "columnsFrom": [
-            "userId"
-          ],
-          "columnsTo": [
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "reports_id": {
+          "name": "reports_id",
+          "columns": [
             "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "prReviews_gitConfigId_gitConfigs_id_fk": {
-          "name": "prReviews_gitConfigId_gitConfigs_id_fk",
-          "tableFrom": "prReviews",
-          "tableTo": "gitConfigs",
-          "columnsFrom": [
-            "gitConfigId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          ]
         }
       },
+      "uniqueConstraints": {},
+      "checkConstraint": {}
+    },
+    "requirementAnalysis": {
+      "name": "requirementAnalysis",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "userId": {
+          "name": "userId",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "embeddingId": {
+          "name": "embeddingId",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "ambiguityPercentage": {
+          "name": "ambiguityPercentage",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": 0
+        },
+        "ambiguityDetails": {
+          "name": "ambiguityDetails",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "suggestedImprovements": {
+          "name": "suggestedImprovements",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "enum('pending','analyzed','updated')",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": "'pending'"
+        },
+        "createdAt": {
+          "name": "createdAt",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(now())"
+        },
+        "updatedAt": {
+          "name": "updatedAt",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "onUpdate": true,
+          "default": "(now())"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
       "compositePrimaryKeys": {
-        "prReviews_id": {
-          "name": "prReviews_id",
+        "requirementAnalysis_id": {
+          "name": "requirementAnalysis_id",
           "columns": [
             "id"
           ]
@@ -855,18 +831,18 @@
         },
         "testType": {
           "name": "testType",
-          "type": "varchar(64)",
+          "type": "enum('functional','ui','api','mobile','performance','security')",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
         "complexity": {
           "name": "complexity",
-          "type": "varchar(32)",
+          "type": "enum('beginner','intermediate','advanced')",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false,
-          "default": "'medium'"
+          "default": "'intermediate'"
         },
         "preconditions": {
           "name": "preconditions",
@@ -889,25 +865,39 @@
           "notNull": true,
           "autoincrement": false
         },
+        "testData": {
+          "name": "testData",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "tags": {
           "name": "tags",
-          "type": "varchar(255)",
+          "type": "text",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
         "jiraIssueKey": {
           "name": "jiraIssueKey",
-          "type": "varchar(64)",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "acceptanceCriteria": {
+          "name": "acceptanceCriteria",
+          "type": "text",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
         "status": {
           "name": "status",
-          "type": "varchar(32)",
+          "type": "enum('draft','finalized','archived')",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false,
           "default": "'draft'"
         },
@@ -915,7 +905,7 @@
           "name": "version",
           "type": "int",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false,
           "default": 1
         },
@@ -938,21 +928,7 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {
-        "testCases_userId_users_id_fk": {
-          "name": "testCases_userId_users_id_fk",
-          "tableFrom": "testCases",
-          "tableTo": "users",
-          "columnsFrom": [
-            "userId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {
         "testCases_id": {
           "name": "testCases_id",
@@ -985,7 +961,7 @@
           "name": "testCaseId",
           "type": "int",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false
         },
         "title": {
@@ -997,9 +973,16 @@
         },
         "framework": {
           "name": "framework",
-          "type": "varchar(64)",
+          "type": "enum('java','python','javascript','csharp','selenium','playwright','cypress','testcafe','rest_assured','postman','appium','robot_framework')",
           "primaryKey": false,
           "notNull": true,
+          "autoincrement": false
+        },
+        "browser": {
+          "name": "browser",
+          "type": "enum('chrome','firefox','safari','edge','ios','android')",
+          "primaryKey": false,
+          "notNull": false,
           "autoincrement": false
         },
         "scriptContent": {
@@ -1013,7 +996,7 @@
           "name": "pageObjectModel",
           "type": "int",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false,
           "default": 0
         },
@@ -1021,7 +1004,7 @@
           "name": "dataDriven",
           "type": "int",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false,
           "default": 0
         },
@@ -1034,9 +1017,9 @@
         },
         "status": {
           "name": "status",
-          "type": "varchar(32)",
+          "type": "enum('draft','finalized','archived')",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false,
           "default": "'draft'"
         },
@@ -1044,7 +1027,7 @@
           "name": "version",
           "type": "int",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false,
           "default": 1
         },
@@ -1067,37 +1050,87 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {
-        "testScripts_userId_users_id_fk": {
-          "name": "testScripts_userId_users_id_fk",
-          "tableFrom": "testScripts",
-          "tableTo": "users",
-          "columnsFrom": [
-            "userId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "testScripts_testCaseId_testCases_id_fk": {
-          "name": "testScripts_testCaseId_testCases_id_fk",
-          "tableFrom": "testScripts",
-          "tableTo": "testCases",
-          "columnsFrom": [
-            "testCaseId"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {
         "testScripts_id": {
           "name": "testScripts_id",
+          "columns": [
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraint": {}
+    },
+    "traceabilityMatrix": {
+      "name": "traceabilityMatrix",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "userId": {
+          "name": "userId",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "requirementId": {
+          "name": "requirementId",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "testCaseId": {
+          "name": "testCaseId",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "acceptanceCriteria": {
+          "name": "acceptanceCriteria",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "mappingStatus": {
+          "name": "mappingStatus",
+          "type": "enum('mapped','partial','unmapped')",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false,
+          "default": "'mapped'"
+        },
+        "createdAt": {
+          "name": "createdAt",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(now())"
+        },
+        "updatedAt": {
+          "name": "updatedAt",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "onUpdate": true,
+          "default": "(now())"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "traceabilityMatrix_id": {
+          "name": "traceabilityMatrix_id",
           "columns": [
             "id"
           ]

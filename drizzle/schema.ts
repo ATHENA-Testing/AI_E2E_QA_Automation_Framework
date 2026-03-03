@@ -25,18 +25,20 @@ export const users = mysqlTable("users", {
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
-/**
- * Knowledge base embeddings for RAG system
- */
+// ============================================================================
+// Embeddings Table - For RAG and document storage
+// ============================================================================
 export const embeddings = mysqlTable("embeddings", {
   id: int("id").autoincrement().primaryKey(),
-  userId: int("userId").notNull().references(() => users.id),
+  userId: int("userId").notNull(),
   documentId: varchar("documentId", { length: 255 }).notNull(),
   documentName: varchar("documentName", { length: 255 }).notNull(),
   content: text("content").notNull(),
-  embedding: text("embedding").notNull(), // JSON string of embedding vector
-  documentType: varchar("documentType", { length: 64 }).notNull(), // 'requirement', 'user_story', 'epic', 'custom'
-  source: varchar("source", { length: 64 }).notNull(), // 'jira', 'upload', 'manual'
+  embedding: text("embedding").notNull(), // JSON stringified vector
+  documentType: mysqlEnum("documentType", ["requirement", "user_story", "epic", "custom"]).notNull(),
+  source: mysqlEnum("source", ["jira", "upload", "manual", "google_drive"]).notNull(),
+  chunkCount: int("chunkCount").default(1),
+  metadata: text("metadata"), // JSON for additional data
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
@@ -44,17 +46,17 @@ export const embeddings = mysqlTable("embeddings", {
 export type Embedding = typeof embeddings.$inferSelect;
 export type InsertEmbedding = typeof embeddings.$inferInsert;
 
-/**
- * JIRA integration configuration and synced data
- */
+// ============================================================================
+// JIRA Configuration Table
+// ============================================================================
 export const jiraConfigs = mysqlTable("jiraConfigs", {
   id: int("id").autoincrement().primaryKey(),
-  userId: int("userId").notNull().references(() => users.id),
+  userId: int("userId").notNull(),
   instanceUrl: varchar("instanceUrl", { length: 255 }).notNull(),
-  apiToken: text("apiToken").notNull(), // Encrypted
+  apiToken: text("apiToken").notNull(),
   email: varchar("email", { length: 320 }).notNull(),
-  projectKey: varchar("projectKey", { length: 64 }).notNull(),
-  isActive: int("isActive").default(1).notNull(),
+  projectKey: varchar("projectKey", { length: 100 }).notNull(),
+  isActive: int("isActive").default(1),
   lastSyncedAt: timestamp("lastSyncedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
@@ -63,23 +65,25 @@ export const jiraConfigs = mysqlTable("jiraConfigs", {
 export type JiraConfig = typeof jiraConfigs.$inferSelect;
 export type InsertJiraConfig = typeof jiraConfigs.$inferInsert;
 
-/**
- * Test cases generated from requirements
- */
+// ============================================================================
+// Test Cases Table
+// ============================================================================
 export const testCases = mysqlTable("testCases", {
   id: int("id").autoincrement().primaryKey(),
-  userId: int("userId").notNull().references(() => users.id),
+  userId: int("userId").notNull(),
   title: varchar("title", { length: 255 }).notNull(),
   description: text("description"),
-  testType: varchar("testType", { length: 64 }).notNull(), // 'functional', 'ui', 'api', 'mobile', 'performance', 'security'
-  complexity: varchar("complexity", { length: 32 }).default("medium").notNull(), // 'low', 'medium', 'high'
+  testType: mysqlEnum("testType", ["functional", "ui", "api", "mobile", "performance", "security"]).notNull(),
+  complexity: mysqlEnum("complexity", ["beginner", "intermediate", "advanced"]).default("intermediate"),
   preconditions: text("preconditions"),
-  steps: text("steps").notNull(), // JSON array of test steps
+  steps: text("steps").notNull(),
   expectedResults: text("expectedResults").notNull(),
-  tags: varchar("tags", { length: 255 }),
-  jiraIssueKey: varchar("jiraIssueKey", { length: 64 }),
-  status: varchar("status", { length: 32 }).default("draft").notNull(), // 'draft', 'approved', 'deprecated'
-  version: int("version").default(1).notNull(),
+  testData: text("testData"), // JSON format
+  tags: text("tags"), // Comma-separated or JSON
+  jiraIssueKey: varchar("jiraIssueKey", { length: 100 }),
+  acceptanceCriteria: text("acceptanceCriteria"), // JSON
+  status: mysqlEnum("status", ["draft", "finalized", "archived"]).default("draft"),
+  version: int("version").default(1),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
@@ -87,21 +91,26 @@ export const testCases = mysqlTable("testCases", {
 export type TestCase = typeof testCases.$inferSelect;
 export type InsertTestCase = typeof testCases.$inferInsert;
 
-/**
- * Generated test scripts
- */
+// ============================================================================
+// Test Scripts Table
+// ============================================================================
 export const testScripts = mysqlTable("testScripts", {
   id: int("id").autoincrement().primaryKey(),
-  userId: int("userId").notNull().references(() => users.id),
-  testCaseId: int("testCaseId").notNull().references(() => testCases.id),
+  userId: int("userId").notNull(),
+  testCaseId: int("testCaseId"),
   title: varchar("title", { length: 255 }).notNull(),
-  framework: varchar("framework", { length: 64 }).notNull(), // 'selenium', 'playwright', 'cypress', 'testcafe', 'robot_framework', 'pytest', 'rest_assured', 'postman', 'appium'
+  framework: mysqlEnum("framework", [
+    "java", "python", "javascript", "csharp",
+    "selenium", "playwright", "cypress", "testcafe",
+    "rest_assured", "postman", "appium", "robot_framework"
+  ]).notNull(),
+  browser: mysqlEnum("browser", ["chrome", "firefox", "safari", "edge", "ios", "android"]),
   scriptContent: text("scriptContent").notNull(),
-  pageObjectModel: int("pageObjectModel").default(0).notNull(),
-  dataDriven: int("dataDriven").default(0).notNull(),
+  pageObjectModel: int("pageObjectModel").default(0),
+  dataDriven: int("dataDriven").default(0),
   testDataPath: varchar("testDataPath", { length: 255 }),
-  status: varchar("status", { length: 32 }).default("draft").notNull(),
-  version: int("version").default(1).notNull(),
+  status: mysqlEnum("status", ["draft", "finalized", "archived"]).default("draft"),
+  version: int("version").default(1),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
@@ -109,83 +118,82 @@ export const testScripts = mysqlTable("testScripts", {
 export type TestScript = typeof testScripts.$inferSelect;
 export type InsertTestScript = typeof testScripts.$inferInsert;
 
-/**
- * Script execution records
- */
-export const executionRecords = mysqlTable("executionRecords", {
+// ============================================================================
+// Executions Table
+// ============================================================================
+export const executions = mysqlTable("executions", {
   id: int("id").autoincrement().primaryKey(),
-  userId: int("userId").notNull().references(() => users.id),
-  testScriptId: int("testScriptId").notNull().references(() => testScripts.id),
-  executionStatus: varchar("executionStatus", { length: 32 }).notNull(), // 'running', 'passed', 'failed', 'skipped'
-  totalTests: int("totalTests").notNull(),
-  passedTests: int("passedTests").notNull(),
-  failedTests: int("failedTests").notNull(),
-  skippedTests: int("skippedTests").notNull(),
-  executionTime: int("executionTime").notNull(), // in milliseconds
-  logs: text("logs"),
+  userId: int("userId").notNull(),
+  testScriptId: int("testScriptId"),
+  testCaseId: int("testCaseId"),
+  executionTool: mysqlEnum("executionTool", ["browser_use", "playwright", "webdriver", "appium", "xcode"]).notNull(),
+  status: mysqlEnum("status", ["pending", "running", "passed", "failed", "skipped"]).default("pending"),
+  startTime: timestamp("startTime"),
+  endTime: timestamp("endTime"),
+  duration: int("duration"), // milliseconds
+  logs: text("logs"), // JSON array of log entries
   screenshots: text("screenshots"), // JSON array of screenshot URLs
-  errorDetails: text("errorDetails"),
+  failureReason: text("failureReason"),
+  metadata: text("metadata"), // JSON for additional execution data
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 
-export type ExecutionRecord = typeof executionRecords.$inferSelect;
-export type InsertExecutionRecord = typeof executionRecords.$inferInsert;
+export type Execution = typeof executions.$inferSelect;
+export type InsertExecution = typeof executions.$inferInsert;
 
-/**
- * Execution reports
- */
-export const executionReports = mysqlTable("executionReports", {
+// ============================================================================
+// Reports Table
+// ============================================================================
+export const reports = mysqlTable("reports", {
   id: int("id").autoincrement().primaryKey(),
-  userId: int("userId").notNull().references(() => users.id),
-  executionRecordId: int("executionRecordId").notNull().references(() => executionRecords.id),
-  reportFormat: varchar("reportFormat", { length: 32 }).notNull(), // 'html', 'pdf', 'json', 'xml', 'csv'
-  reportUrl: varchar("reportUrl", { length: 255 }).notNull(),
-  reportContent: text("reportContent"),
-  aiRecommendations: text("aiRecommendations"), // JSON object with AI-generated recommendations
+  userId: int("userId").notNull(),
+  title: varchar("title", { length: 255 }).notNull(),
+  reportType: mysqlEnum("reportType", ["allure", "extent", "custom"]).default("allure"),
+  executionIds: text("executionIds"), // JSON array of execution IDs
+  htmlContent: text("htmlContent"),
+  reportUrl: varchar("reportUrl", { length: 255 }),
+  summary: text("summary"), // JSON with pass/fail/skip counts
   createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 
-export type ExecutionReport = typeof executionReports.$inferSelect;
-export type InsertExecutionReport = typeof executionReports.$inferInsert;
+export type Report = typeof reports.$inferSelect;
+export type InsertReport = typeof reports.$inferInsert;
 
-/**
- * Git repository configurations
- */
-export const gitConfigs = mysqlTable("gitConfigs", {
+// ============================================================================
+// Git Repositories Table
+// ============================================================================
+export const gitRepositories = mysqlTable("gitRepositories", {
   id: int("id").autoincrement().primaryKey(),
-  userId: int("userId").notNull().references(() => users.id),
+  userId: int("userId").notNull(),
   repositoryUrl: varchar("repositoryUrl", { length: 255 }).notNull(),
-  branch: varchar("branch", { length: 255 }).default("main").notNull(),
-  accessToken: text("accessToken").notNull(), // Encrypted
-  isActive: int("isActive").default(1).notNull(),
-  lastSyncedAt: timestamp("lastSyncedAt"),
+  repositoryName: varchar("repositoryName", { length: 255 }).notNull(),
+  branch: varchar("branch", { length: 100 }).default("main"),
+  gitToken: text("gitToken"),
+  isActive: int("isActive").default(1),
+  lastPushedAt: timestamp("lastPushedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 
-export type GitConfig = typeof gitConfigs.$inferSelect;
-export type InsertGitConfig = typeof gitConfigs.$inferInsert;
+export type GitRepository = typeof gitRepositories.$inferSelect;
+export type InsertGitRepository = typeof gitRepositories.$inferInsert;
 
-/**
- * PR review records
- */
+// ============================================================================
+// PR Reviews Table
+// ============================================================================
 export const prReviews = mysqlTable("prReviews", {
   id: int("id").autoincrement().primaryKey(),
-  userId: int("userId").notNull().references(() => users.id),
-  gitConfigId: int("gitConfigId").notNull().references(() => gitConfigs.id),
-  prNumber: int("prNumber").notNull(),
-  prTitle: varchar("prTitle", { length: 255 }).notNull(),
-  reviewStatus: varchar("reviewStatus", { length: 32 }).notNull(), // 'pending', 'approved', 'changes_requested', 'commented'
-  codeQualityScore: int("codeQualityScore"),
-  securityScore: int("securityScore"),
-  performanceScore: int("performanceScore"),
-  testingScore: int("testingScore"),
-  documentationScore: int("documentationScore"),
-  overallScore: int("overallScore"),
-  issues: text("issues"), // JSON array of identified issues
-  recommendations: text("recommendations"), // JSON array of AI recommendations
-  reviewContent: text("reviewContent"),
+  userId: int("userId").notNull(),
+  gitRepositoryId: int("gitRepositoryId"),
+  prNumber: int("prNumber"),
+  prTitle: varchar("prTitle", { length: 255 }),
+  sourceBranch: varchar("sourceBranch", { length: 100 }),
+  targetBranch: varchar("targetBranch", { length: 100 }).default("main"),
+  diffContent: text("diffContent"),
+  reviewComments: text("reviewComments"), // JSON array of comments
+  status: mysqlEnum("status", ["pending", "approved", "changes_requested", "commented"]).default("pending"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
@@ -193,16 +201,18 @@ export const prReviews = mysqlTable("prReviews", {
 export type PRReview = typeof prReviews.$inferSelect;
 export type InsertPRReview = typeof prReviews.$inferInsert;
 
-/**
- * CI/CD pipeline configurations
- */
+// ============================================================================
+// CI/CD Configurations Table
+// ============================================================================
 export const cicdConfigs = mysqlTable("cicdConfigs", {
   id: int("id").autoincrement().primaryKey(),
-  userId: int("userId").notNull().references(() => users.id),
-  platform: varchar("platform", { length: 64 }).notNull(), // 'github_actions', 'jenkins', 'gitlab_ci', 'circleci'
-  configName: varchar("configName", { length: 255 }).notNull(),
-  configContent: text("configContent").notNull(), // YAML/Groovy content
-  isActive: int("isActive").default(1).notNull(),
+  userId: int("userId").notNull(),
+  platform: mysqlEnum("platform", ["github", "jenkins", "gitlab"]).notNull(),
+  platformUrl: varchar("platformUrl", { length: 255 }),
+  apiToken: text("apiToken"),
+  workflowId: varchar("workflowId", { length: 255 }),
+  workflowName: varchar("workflowName", { length: 255 }),
+  isActive: int("isActive").default(1),
   lastTriggeredAt: timestamp("lastTriggeredAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
@@ -211,24 +221,37 @@ export const cicdConfigs = mysqlTable("cicdConfigs", {
 export type CICDConfig = typeof cicdConfigs.$inferSelect;
 export type InsertCICDConfig = typeof cicdConfigs.$inferInsert;
 
-/**
- * Knowledge base documents for RAG system
- */
-export const knowledgeBaseDocuments = mysqlTable("knowledgeBaseDocuments", {
+// ============================================================================
+// Requirement Analysis Table
+// ============================================================================
+export const requirementAnalysis = mysqlTable("requirementAnalysis", {
   id: int("id").autoincrement().primaryKey(),
-  userId: int("userId").notNull().references(() => users.id),
-  fileName: varchar("fileName", { length: 255 }).notNull(),
-  fileUrl: varchar("fileUrl", { length: 255 }).notNull(),
-  fileKey: varchar("fileKey", { length: 255 }).notNull(), // S3 key or google-drive:fileId
-  mimeType: varchar("mimeType", { length: 64 }).notNull(),
-  fileSize: int("fileSize"), // in bytes
-  source: varchar("source", { length: 64 }).notNull(), // 'local', 'google-drive'
-  category: varchar("category", { length: 64 }),
-  description: text("description"),
-  status: varchar("status", { length: 32 }).default("processing").notNull(), // 'processing', 'indexed', 'failed'
+  userId: int("userId").notNull(),
+  embeddingId: int("embeddingId"),
+  ambiguityPercentage: int("ambiguityPercentage").default(0),
+  ambiguityDetails: text("ambiguityDetails"), // JSON with breakdown
+  suggestedImprovements: text("suggestedImprovements"), // JSON array
+  status: mysqlEnum("status", ["pending", "analyzed", "updated"]).default("pending"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 
-export type KnowledgeBaseDocument = typeof knowledgeBaseDocuments.$inferSelect;
-export type InsertKnowledgeBaseDocument = typeof knowledgeBaseDocuments.$inferInsert;
+export type RequirementAnalysis = typeof requirementAnalysis.$inferSelect;
+export type InsertRequirementAnalysis = typeof requirementAnalysis.$inferInsert;
+
+// ============================================================================
+// Traceability Matrix Table
+// ============================================================================
+export const traceabilityMatrix = mysqlTable("traceabilityMatrix", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  requirementId: varchar("requirementId", { length: 255 }).notNull(),
+  testCaseId: int("testCaseId").notNull(),
+  acceptanceCriteria: text("acceptanceCriteria"),
+  mappingStatus: mysqlEnum("mappingStatus", ["mapped", "partial", "unmapped"]).default("mapped"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type TraceabilityMatrix = typeof traceabilityMatrix.$inferSelect;
+export type InsertTraceabilityMatrix = typeof traceabilityMatrix.$inferInsert;

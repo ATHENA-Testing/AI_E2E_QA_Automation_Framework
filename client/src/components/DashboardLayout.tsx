@@ -21,23 +21,15 @@ import {
 } from "@/components/ui/sidebar";
 import { getLoginUrl } from "@/const";
 import { useIsMobile } from "@/hooks/useMobile";
-import { LayoutDashboard, LogOut, PanelLeft, Database, Zap, FileText, Code, Play, BarChart3, GitBranch, CheckCircle, Cpu } from "lucide-react";
+import { LayoutDashboard, LogOut, PanelLeft, Users } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from './DashboardLayoutSkeleton';
 import { Button } from "./ui/button";
 
 const menuItems = [
-  { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard" },
-  { icon: Database, label: "Embedding & RAG", path: "/embedding" },
-  { icon: Zap, label: "JIRA Integration", path: "/jira" },
-  { icon: FileText, label: "Test Cases", path: "/test-cases" },
-  { icon: Code, label: "Test Scripts", path: "/test-scripts" },
-  { icon: Play, label: "Execution", path: "/execution" },
-  { icon: BarChart3, label: "Reports", path: "/reports" },
-  { icon: GitBranch, label: "Git Integration", path: "/git" },
-  { icon: CheckCircle, label: "PR Review", path: "/pr-review" },
-  { icon: Cpu, label: "CI/CD", path: "/cicd" },
+  { icon: LayoutDashboard, label: "Page 1", path: "/" },
+  { icon: Users, label: "Page 2", path: "/some-path" },
 ];
 
 const SIDEBAR_WIDTH_KEY = "sidebar-width";
@@ -196,12 +188,12 @@ function DashboardLayoutContent({
                       isActive={isActive}
                       onClick={() => setLocation(item.path)}
                       tooltip={item.label}
-                      className={`h-10 transition-all font-normal ${isActive ? 'bg-primary/10' : 'hover:bg-accent'}`}
+                      className={`h-10 transition-all font-normal`}
                     >
                       <item.icon
-                        className={`h-4 w-4 shrink-0 ${isActive ? "text-primary" : "text-muted-foreground"}`}
+                        className={`h-4 w-4 ${isActive ? "text-primary" : ""}`}
                       />
-                      <span className="flex-1 text-left">{item.label}</span>
+                      <span>{item.label}</span>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 );

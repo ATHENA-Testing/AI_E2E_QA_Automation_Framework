@@ -1,27 +1,6 @@
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import {
-  InsertUser,
-  users,
-  embeddings,
-  InsertEmbedding,
-  testCases,
-  InsertTestCase,
-  testScripts,
-  InsertTestScript,
-  executionRecords,
-  InsertExecutionRecord,
-  executionReports,
-  InsertExecutionReport,
-  jiraConfigs,
-  InsertJiraConfig,
-  gitConfigs,
-  InsertGitConfig,
-  prReviews,
-  InsertPRReview,
-  cicdConfigs,
-  InsertCICDConfig,
-} from "../drizzle/schema";
+import { InsertUser, users, embeddings, InsertEmbedding, jiraConfigs, InsertJiraConfig, testCases, InsertTestCase, testScripts, InsertTestScript, executions, InsertExecution, reports, InsertReport, gitRepositories, InsertGitRepository, prReviews, InsertPRReview, cicdConfigs, InsertCICDConfig, requirementAnalysis, InsertRequirementAnalysis, traceabilityMatrix, InsertTraceabilityMatrix } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -38,6 +17,10 @@ export async function getDb() {
   }
   return _db;
 }
+
+// ============================================================================
+// User Management
+// ============================================================================
 
 export async function upsertUser(user: InsertUser): Promise<void> {
   if (!user.openId) {
@@ -110,122 +93,353 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-// Embeddings queries
+// ============================================================================
+// Embedding Management
+// ============================================================================
+
 export async function createEmbedding(data: InsertEmbedding) {
   const db = await getDb();
-  if (!db) return undefined;
-  const result = await db.insert(embeddings).values(data);
-  return result;
+  if (!db) throw new Error("Database not available");
+  
+  await db.insert(embeddings).values(data);
 }
 
 export async function getEmbeddingsByUserId(userId: number) {
   const db = await getDb();
-  if (!db) return [];
-  return db.select().from(embeddings).where(eq(embeddings.userId, userId));
+  if (!db) throw new Error("Database not available");
+  
+  return await db.select().from(embeddings).where(eq(embeddings.userId, userId));
 }
 
-// Test Cases queries
-export async function createTestCase(data: InsertTestCase) {
+export async function getEmbeddingById(id: number) {
   const db = await getDb();
-  if (!db) return undefined;
-  return db.insert(testCases).values(data);
-}
-
-export async function getTestCasesByUserId(userId: number) {
-  const db = await getDb();
-  if (!db) return [];
-  return db.select().from(testCases).where(eq(testCases.userId, userId));
-}
-
-export async function getTestCaseById(id: number) {
-  const db = await getDb();
-  if (!db) return undefined;
-  const result = await db.select().from(testCases).where(eq(testCases.id, id)).limit(1);
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.select().from(embeddings).where(eq(embeddings.id, id)).limit(1);
   return result.length > 0 ? result[0] : undefined;
 }
 
-// Test Scripts queries
-export async function createTestScript(data: InsertTestScript) {
-  const db = await getDb();
-  if (!db) return undefined;
-  return db.insert(testScripts).values(data);
-}
+// ============================================================================
+// JIRA Configuration Management
+// ============================================================================
 
-export async function getTestScriptsByUserId(userId: number) {
-  const db = await getDb();
-  if (!db) return [];
-  return db.select().from(testScripts).where(eq(testScripts.userId, userId));
-}
-
-// Execution Records queries
-export async function createExecutionRecord(data: InsertExecutionRecord) {
-  const db = await getDb();
-  if (!db) return undefined;
-  return db.insert(executionRecords).values(data);
-}
-
-export async function getExecutionRecordsByUserId(userId: number) {
-  const db = await getDb();
-  if (!db) return [];
-  return db.select().from(executionRecords).where(eq(executionRecords.userId, userId));
-}
-
-// Execution Reports queries
-export async function createExecutionReport(data: InsertExecutionReport) {
-  const db = await getDb();
-  if (!db) return undefined;
-  return db.insert(executionReports).values(data);
-}
-
-// JIRA Config queries
 export async function createJiraConfig(data: InsertJiraConfig) {
   const db = await getDb();
-  if (!db) return undefined;
-  return db.insert(jiraConfigs).values(data);
+  if (!db) throw new Error("Database not available");
+  
+  await db.insert(jiraConfigs).values(data);
 }
 
 export async function getJiraConfigByUserId(userId: number) {
   const db = await getDb();
-  if (!db) return undefined;
+  if (!db) throw new Error("Database not available");
+  
   const result = await db.select().from(jiraConfigs).where(eq(jiraConfigs.userId, userId)).limit(1);
   return result.length > 0 ? result[0] : undefined;
 }
 
-// Git Config queries
-export async function createGitConfig(data: InsertGitConfig) {
+export async function updateJiraConfig(id: number, data: Partial<InsertJiraConfig>) {
   const db = await getDb();
-  if (!db) return undefined;
-  return db.insert(gitConfigs).values(data);
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(jiraConfigs).set(data).where(eq(jiraConfigs.id, id));
 }
 
-export async function getGitConfigsByUserId(userId: number) {
+// ============================================================================
+// Test Case Management
+// ============================================================================
+
+export async function createTestCase(data: InsertTestCase) {
   const db = await getDb();
-  if (!db) return [];
-  return db.select().from(gitConfigs).where(eq(gitConfigs.userId, userId));
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(testCases).values(data);
+  return result;
 }
 
-// PR Review queries
+export async function getTestCasesByUserId(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  return await db.select().from(testCases).where(eq(testCases.userId, userId));
+}
+
+export async function getTestCaseById(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.select().from(testCases).where(eq(testCases.id, id)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function updateTestCase(id: number, data: Partial<InsertTestCase>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(testCases).set(data).where(eq(testCases.id, id));
+}
+
+// ============================================================================
+// Test Script Management
+// ============================================================================
+
+export async function createTestScript(data: InsertTestScript) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(testScripts).values(data);
+  return result;
+}
+
+export async function getTestScriptsByUserId(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  return await db.select().from(testScripts).where(eq(testScripts.userId, userId));
+}
+
+export async function getTestScriptById(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.select().from(testScripts).where(eq(testScripts.id, id)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function updateTestScript(id: number, data: Partial<InsertTestScript>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(testScripts).set(data).where(eq(testScripts.id, id));
+}
+
+// ============================================================================
+// Execution Management
+// ============================================================================
+
+export async function createExecution(data: InsertExecution) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(executions).values(data);
+  return result;
+}
+
+export async function getExecutionsByUserId(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  return await db.select().from(executions).where(eq(executions.userId, userId));
+}
+
+export async function getExecutionById(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.select().from(executions).where(eq(executions.id, id)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function updateExecution(id: number, data: Partial<InsertExecution>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(executions).set(data).where(eq(executions.id, id));
+}
+
+// ============================================================================
+// Report Management
+// ============================================================================
+
+export async function createReport(data: InsertReport) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(reports).values(data);
+  return result;
+}
+
+export async function getReportsByUserId(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  return await db.select().from(reports).where(eq(reports.userId, userId));
+}
+
+export async function getReportById(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.select().from(reports).where(eq(reports.id, id)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+// ============================================================================
+// Git Repository Management
+// ============================================================================
+
+export async function createGitRepository(data: InsertGitRepository) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(gitRepositories).values(data);
+  return result;
+}
+
+export async function getGitRepositoriesByUserId(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  return await db.select().from(gitRepositories).where(eq(gitRepositories.userId, userId));
+}
+
+export async function getGitRepositoryById(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.select().from(gitRepositories).where(eq(gitRepositories.id, id)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function updateGitRepository(id: number, data: Partial<InsertGitRepository>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(gitRepositories).set(data).where(eq(gitRepositories.id, id));
+}
+
+// ============================================================================
+// PR Review Management
+// ============================================================================
+
 export async function createPRReview(data: InsertPRReview) {
   const db = await getDb();
-  if (!db) return undefined;
-  return db.insert(prReviews).values(data);
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(prReviews).values(data);
+  return result;
 }
 
 export async function getPRReviewsByUserId(userId: number) {
   const db = await getDb();
-  if (!db) return [];
-  return db.select().from(prReviews).where(eq(prReviews.userId, userId));
+  if (!db) throw new Error("Database not available");
+  
+  return await db.select().from(prReviews).where(eq(prReviews.userId, userId));
 }
 
-// CI/CD Config queries
+export async function getPRReviewById(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.select().from(prReviews).where(eq(prReviews.id, id)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function updatePRReview(id: number, data: Partial<InsertPRReview>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(prReviews).set(data).where(eq(prReviews.id, id));
+}
+
+// ============================================================================
+// CI/CD Configuration Management
+// ============================================================================
+
 export async function createCICDConfig(data: InsertCICDConfig) {
   const db = await getDb();
-  if (!db) return undefined;
-  return db.insert(cicdConfigs).values(data);
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(cicdConfigs).values(data);
+  return result;
 }
 
 export async function getCICDConfigsByUserId(userId: number) {
   const db = await getDb();
-  if (!db) return [];
-  return db.select().from(cicdConfigs).where(eq(cicdConfigs.userId, userId));
+  if (!db) throw new Error("Database not available");
+  
+  return await db.select().from(cicdConfigs).where(eq(cicdConfigs.userId, userId));
+}
+
+export async function getCICDConfigById(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.select().from(cicdConfigs).where(eq(cicdConfigs.id, id)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function updateCICDConfig(id: number, data: Partial<InsertCICDConfig>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(cicdConfigs).set(data).where(eq(cicdConfigs.id, id));
+}
+
+// ============================================================================
+// Requirement Analysis Management
+// ============================================================================
+
+export async function createRequirementAnalysis(data: InsertRequirementAnalysis) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(requirementAnalysis).values(data);
+  return result;
+}
+
+export async function getRequirementAnalysisByUserId(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  return await db.select().from(requirementAnalysis).where(eq(requirementAnalysis.userId, userId));
+}
+
+export async function getRequirementAnalysisById(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.select().from(requirementAnalysis).where(eq(requirementAnalysis.id, id)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function updateRequirementAnalysis(id: number, data: Partial<InsertRequirementAnalysis>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(requirementAnalysis).set(data).where(eq(requirementAnalysis.id, id));
+}
+
+// ============================================================================
+// Traceability Matrix Management
+// ============================================================================
+
+export async function createTraceabilityMapping(data: InsertTraceabilityMatrix) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(traceabilityMatrix).values(data);
+  return result;
+}
+
+export async function getTraceabilityByUserId(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  return await db.select().from(traceabilityMatrix).where(eq(traceabilityMatrix.userId, userId));
+}
+
+export async function getTraceabilityById(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.select().from(traceabilityMatrix).where(eq(traceabilityMatrix.id, id)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function getTraceabilityByTestCaseId(testCaseId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  return await db.select().from(traceabilityMatrix).where(eq(traceabilityMatrix.testCaseId, testCaseId));
 }
