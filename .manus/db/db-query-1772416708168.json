@@ -1,0 +1,9 @@
+{
+  "query": "CREATE TABLE `knowledgeBaseDocuments` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`userId` int NOT NULL,\n\t`fileName` varchar(255) NOT NULL,\n\t`fileUrl` varchar(255) NOT NULL,\n\t`fileKey` varchar(255) NOT NULL,\n\t`mimeType` varchar(64) NOT NULL,\n\t`fileSize` int,\n\t`source` varchar(64) NOT NULL,\n\t`category` varchar(64),\n\t`description` text,\n\t`status` varchar(32) NOT NULL DEFAULT 'processing',\n\t`createdAt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,\n\t`updatedAt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n\tCONSTRAINT `knowledgeBaseDocuments_id` PRIMARY KEY (`id`),\n\tCONSTRAINT `knowledgeBaseDocuments_userId_users_id_fk` FOREIGN KEY (`userId`) REFERENCES `users`(`id`)\n) ENGINE=InnoDB;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway04.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2sZUZ8DtdPMaZKM.root --database SejCo64h9UgwunbqqLfw3n --execute CREATE TABLE `knowledgeBaseDocuments` (\n\t`id` int AUTO_INCREMENT NOT NULL,\n\t`userId` int NOT NULL,\n\t`fileName` varchar(255) NOT NULL,\n\t`fileUrl` varchar(255) NOT NULL,\n\t`fileKey` varchar(255) NOT NULL,\n\t`mimeType` varchar(64) NOT NULL,\n\t`fileSize` int,\n\t`source` varchar(64) NOT NULL,\n\t`category` varchar(64),\n\t`description` text,\n\t`status` varchar(32) NOT NULL DEFAULT 'processing',\n\t`createdAt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,\n\t`updatedAt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n\tCONSTRAINT `knowledgeBaseDocuments_id` PRIMARY KEY (`id`),\n\tCONSTRAINT `knowledgeBaseDocuments_userId_users_id_fk` FOREIGN KEY (`userId`) REFERENCES `users`(`id`)\n) ENGINE=InnoDB;",
+  "rows": [],
+  "messages": [],
+  "stdout": "",
+  "stderr": "",
+  "execution_time_ms": 1416
+}
